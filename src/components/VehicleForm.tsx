@@ -6,6 +6,7 @@ import { formatMileage, getYears } from '@/lib/utils'
 import type { VehicleStep1, VehicleStep2 } from '@/lib/schemas'
 import type { FormStep, Condition } from '@/types'
 import Icon from '@/components/Icon'
+import { preparePhotos } from '@/lib/photos'
 import makesData from '@/content/makes.json'
 
 const makes = Object.keys(makesData).sort()
@@ -41,6 +42,8 @@ export default function VehicleForm() {
   const [errors2, setErrors2] = useState<Step2Errors>({})
   const [files, setFiles] = useState<File[]>([])
   const [submitting, setSubmitting] = useState(false)
+  const [sendError, setSendError] = useState('')
+  const [company, setCompany] = useState('')
 
   const models = step1.make ? makesMap[step1.make] ?? [] : []
   const cls = (err?: string) => `input${err ? ' has-error' : ''}`
@@ -70,11 +73,26 @@ export default function VehicleForm() {
       return
     }
     setErrors2({})
+    setSendError('')
     setSubmitting(true)
-    // TODO: send the lead somewhere (email or CRM). Today nothing is stored or sent.
-    await new Promise((r) => setTimeout(r, 1400))
-    setSubmitting(false)
-    setStep(3)
+    try {
+      const photos = await preparePhotos(files)
+      const res = await fetch('/api/lead', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...step1, ...step2, photos, company }),
+      })
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}))
+        setSendError(data.error ?? 'We could not send your request. Please try again.')
+        return
+      }
+      setStep(3)
+    } catch {
+      setSendError('We could not send your request. Check your connection and try again.')
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   const handleFileChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
@@ -221,10 +239,16 @@ export default function VehicleForm() {
               onChange={(e) => setStep2((p) => ({ ...p, phone: e.target.value }))} />
           </Field>
 
+          {/* Honeypot: hidden from people, bots fill it in */}
+          <input type="text" name="company" tabIndex={-1} autoComplete="off" aria-hidden="true" value={company}
+            onChange={(e) => setCompany(e.target.value)} style={{ position: 'absolute', left: -9999, width: 1, height: 1, opacity: 0 }} />
+
+          {sendError && <p className="err" role="alert" style={{ fontSize: 14, marginBottom: 12 }}>{sendError}</p>}
+
           <div style={{ display: 'flex', gap: 12, marginTop: 8 }}>
             <button type="button" className="btn btn-soft" onClick={() => setStep(1)}>Back</button>
             <button type="button" className="btn btn-primary" style={{ flex: 1 }} disabled={submitting} onClick={handleStep2Submit}>
-              {submitting ? 'Submitting...' : <>Get My Free Offer <Icon name="arrow" size={18} stroke={2.2} /></>}
+              {submitting ? (files.length ? 'Uploading photos...' : 'Sending...') : <>Get My Free Offer <Icon name="arrow" size={18} stroke={2.2} /></>}
             </button>
           </div>
           <p className="fine">By submitting, you agree to be contacted by SellYourAuto.ca. Your information is never sold or shared.</p>

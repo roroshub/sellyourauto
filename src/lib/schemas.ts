@@ -36,3 +36,18 @@ export const vehicleStep2Schema = z.object({
 
 export type VehicleStep1 = z.infer<typeof vehicleStep1Schema>
 export type VehicleStep2 = z.infer<typeof vehicleStep2Schema>
+
+const MAX_PHOTOS = 10
+const MAX_PHOTO_B64 = 3_000_000 // about 2.2 MB per photo after encoding
+
+export const photoSchema = z.object({
+  filename: z.string().min(1).max(120),
+  content: z.string().min(1).max(MAX_PHOTO_B64, 'Photo is too large'),
+})
+
+export const leadSchema = vehicleStep1Schema.extend(vehicleStep2Schema.shape).extend({
+  photos: z.array(photoSchema).max(MAX_PHOTOS).default([]),
+  company: z.string().max(200).optional(), // honeypot: real people leave this empty
+})
+
+export type Lead = z.infer<typeof leadSchema>

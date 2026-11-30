@@ -46,6 +46,12 @@ test.describe('Vehicle Appraisal Form', () => {
   })
 
   test('completes full form submission', async ({ page }) => {
+    // Stub the email API so the test never sends a real lead
+    let sent: Record<string, unknown> | null = null
+    await page.route('**/api/lead', async (route) => {
+      sent = route.request().postDataJSON()
+      await route.fulfill({ json: { ok: true } })
+    })
     await page.locator('#appraisal').scrollIntoViewIfNeeded()
 
     await page.locator('select').nth(0).selectOption('2020')
@@ -62,6 +68,26 @@ test.describe('Vehicle Appraisal Form', () => {
     await page.getByRole('button', { name: /Get My Free Offer/i }).click()
 
     await expect(page.getByText('Submission Received!')).toBeVisible({ timeout: 5000 })
+    expect(sent).toMatchObject({ make: 'Toyota', model: 'Camry', email: 'john@example.com' })
+  })
+
+  test('shows an error when the lead cannot be sent', async ({ page }) => {
+    await page.route('**/api/lead', (route) => route.fulfill({ status: 502, json: { error: 'We could not send your request. Please try again.' } }))
+    await page.locator('#appraisal').scrollIntoViewIfNeeded()
+
+    await page.locator('select').nth(0).selectOption('2020')
+    await page.locator('select').nth(1).selectOption('Toyota')
+    await page.locator('select').nth(2).selectOption('Camry')
+    await page.locator('input[placeholder*="85,000"]').fill('50000')
+    await page.getByRole('button', { name: 'Good' }).click()
+    await page.getByRole('button', { name: /Continue to Contact Info/i }).click()
+    await page.getByPlaceholder('Jane').fill('John')
+    await page.getByPlaceholder('Doe').fill('Smith')
+    await page.getByPlaceholder('jane@example.com').fill('john@example.com')
+    await page.getByPlaceholder('+1 (416) 000-0000').fill('416-555-0100')
+    await page.getByRole('button', { name: /Get My Free Offer/i }).click()
+
+    await expect(page.getByText('We could not send your request')).toBeVisible()
   })
 })
 

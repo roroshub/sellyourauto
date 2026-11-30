@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { vehicleStep1Schema, vehicleStep2Schema } from '@/lib/schemas'
+import { vehicleStep1Schema, vehicleStep2Schema, leadSchema } from '@/lib/schemas'
 
 describe('vehicleStep1Schema', () => {
   const validStep1 = {
@@ -81,5 +81,27 @@ describe('vehicleStep2Schema', () => {
     for (const phone of ['416-555-0100', '(416) 555-0100', '+14165550100', '416 555 0100']) {
       expect(vehicleStep2Schema.safeParse({ ...validStep2, phone }).success).toBe(true)
     }
+  })
+})
+
+describe('leadSchema', () => {
+  const base = {
+    year: '2020', make: 'Toyota', model: 'Camry', mileage: '85,000', condition: 'Good',
+    firstName: 'Jane', lastName: 'Doe', email: 'jane@example.com', phone: '416-555-0100',
+  }
+
+  it('accepts a full lead with no photos', () => {
+    const r = leadSchema.safeParse(base)
+    expect(r.success).toBe(true)
+    if (r.success) expect(r.data.photos).toEqual([])
+  })
+
+  it('rejects more than 10 photos', () => {
+    const photos = Array.from({ length: 11 }, (_, i) => ({ filename: `p${i}.jpg`, content: 'abc' }))
+    expect(leadSchema.safeParse({ ...base, photos }).success).toBe(false)
+  })
+
+  it('rejects a lead missing contact info', () => {
+    expect(leadSchema.safeParse({ ...base, email: '' }).success).toBe(false)
   })
 })
