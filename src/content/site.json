@@ -7,9 +7,18 @@
   "phone": "1-800-SELL-AUTO",
   "support": "24/7",
   "stats": [
-    { "num": "10000+", "label": "Vehicles Purchased" },
-    { "num": "$500M+", "label": "Paid to Sellers" },
-    { "num": "48hrs", "label": "Avg. Offer to Pickup" }
+    {
+      "num": "10000+",
+      "label": "Vehicles Purchased"
+    },
+    {
+      "num": "$500M+",
+      "label": "Paid to Sellers"
+    },
+    {
+      "num": "48hrs",
+      "label": "Avg. Offer to Pickup"
+    }
   ],
   "marquee": [
     "Instant Appraisal",
@@ -24,34 +33,44 @@
     "Proudly Canadian"
   ],
   "about": {
-    "eyebrow": "About SellYourAuto.ca",
     "heading": "Canada's Smarter Way\nTo Sell Your Car.",
     "body1": "We built SellYourAuto.ca because selling a car in Canada shouldn't mean weeks of listings, sketchy strangers, or lowball dealership trade-ins. Our lightning-fast appraisal system puts a real, guaranteed offer in your hands within minutes.",
-    "body2": "From Halifax to Vancouver, we've helped thousands of Canadians get top dollar for their vehicles — with zero stress, zero hidden fees, and zero games. Fill out the form, get your offer, and we'll handle the rest.",
+    "body2": "From Halifax to Vancouver, we've helped thousands of Canadians get top dollar for their vehicles with zero stress, zero hidden fees and zero games. Fill out the form, get your offer, and we'll handle the rest.",
     "pillars": [
-      { "icon": "🔍", "title": "Transparent Pricing", "desc": "Real Canadian market data, honest numbers — no bait and switch." },
-      { "icon": "⚡", "title": "Lightning Fast", "desc": "Appraisal in minutes. Free pickup scheduled within 48 hours." },
-      { "icon": "💰", "title": "Zero Fees Ever", "desc": "We pay you. No commissions, no listing fees, no surprises." }
+      {
+        "icon": "search",
+        "title": "Transparent Pricing",
+        "desc": "Real Canadian market data and honest numbers. No bait and switch."
+      },
+      {
+        "icon": "bolt",
+        "title": "Lightning Fast",
+        "desc": "Appraisal in minutes. Free pickup scheduled within 48 hours."
+      },
+      {
+        "icon": "wallet",
+        "title": "Zero Fees Ever",
+        "desc": "We pay you. No commissions, no listing fees, no surprises."
+      }
     ]
   },
   "howItWorks": {
-    "eyebrow": "The Process",
     "heading": "Three Simple Steps\nTo Your Best Offer.",
     "steps": [
       {
         "num": "01",
         "title": "Describe Your Vehicle",
-        "desc": "Fill out our smart form with your car's year, make, model, mileage, and condition. Upload a few photos to maximize your offer — takes about 2 minutes."
+        "desc": "Fill out our smart form with your car's year, make, model, mileage and condition. Add a few photos to maximize your offer. It takes about 2 minutes."
       },
       {
         "num": "02",
         "title": "Receive Your Offer",
-        "desc": "Our appraisal engine analyzes real-time Canadian market data and delivers a guaranteed offer — typically within minutes of submission. No obligation to accept."
+        "desc": "Our appraisal engine analyzes real-time Canadian market data and delivers a guaranteed offer, typically within minutes of submission. No obligation to accept."
       },
       {
         "num": "03",
         "title": "Get Paid, We Pick Up",
-        "desc": "Accept your offer, pick a time that works for you, and we come to you — anywhere in Canada. Payment is issued on the spot via e-transfer. Done!"
+        "desc": "Accept your offer, pick a time that works for you, and we come to you anywhere in Canada. Payment is issued on the spot by e-transfer."
       }
     ]
   },

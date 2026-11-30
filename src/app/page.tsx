@@ -16,27 +16,20 @@ export default function Home() {
   return (
     <>
       <Navbar />
-      <Hero
-        tagline={siteData.tagline}
-        subTagline={siteData.subTagline}
-        stats={siteData.stats}
-      />
-      <MarqueeStrip items={siteData.marquee} />
-      <About
-        eyebrow={siteData.about.eyebrow}
-        heading={siteData.about.heading}
-        body1={siteData.about.body1}
-        body2={siteData.about.body2}
-        pillars={siteData.about.pillars}
-      />
-      <HowItWorks
-        eyebrow={siteData.howItWorks.eyebrow}
-        heading={siteData.howItWorks.heading}
-        steps={siteData.howItWorks.steps}
-      />
-      <Values values={valuesData} />
-      <AppraisalSection />
-      <Testimonials testimonials={testimonialsData} />
+      <main>
+        <Hero tagline={siteData.tagline} subTagline={siteData.subTagline} />
+        <MarqueeStrip items={siteData.marquee} />
+        <About
+          heading={siteData.about.heading}
+          body1={siteData.about.body1}
+          body2={siteData.about.body2}
+          pillars={siteData.about.pillars}
+        />
+        <HowItWorks heading={siteData.howItWorks.heading} steps={siteData.howItWorks.steps} />
+        <Values values={valuesData} />
+        <AppraisalSection />
+        <Testimonials testimonials={testimonialsData} />
+      </main>
       <Footer
         tagline={siteData.footer.tagline}
         copyright={siteData.footer.copyright}

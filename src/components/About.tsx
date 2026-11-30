@@ -1,88 +1,101 @@
-'use client'
-
 import RevealSection from '@/components/ui/RevealSection'
+import Icon from '@/components/Icon'
 import type { Pillar } from '@/types'
 
 interface AboutProps {
-  eyebrow: string
   heading: string
   body1: string
   body2: string
   pillars: Pillar[]
 }
 
-export default function About({ eyebrow, heading, body1, body2, pillars }: AboutProps) {
+const C = 200
+const R = 160
+const pt = (deg: number, r = R) => {
+  const a = (deg * Math.PI) / 180
+  return [C + r * Math.sin(a), C - r * Math.cos(a)] as const
+}
+const arc = (from: number, to: number, r = R) => {
+  const [x1, y1] = pt(from, r)
+  const [x2, y2] = pt(to, r)
+  return `M${x1.toFixed(1)} ${y1.toFixed(1)} A${r} ${r} 0 ${to - from > 180 ? 1 : 0} 1 ${x2.toFixed(1)} ${y2.toFixed(1)}`
+}
+const ticks = Array.from({ length: 25 }, (_, i) => -120 + i * 10)
+
+/* Speedometer that sweeps into the "best offer" zone when it scrolls into view */
+function Gauge() {
   return (
-    <section id="about" aria-labelledby="about-heading" style={{ padding: 'var(--section-pad) 0', background: '#fff' }}>
-      <div style={{ maxWidth: 1200, margin: '0 auto', padding: '0 clamp(20px,4vw,48px)' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: 'clamp(48px,6vw,80px)', alignItems: 'center' }}>
+    <svg className="gauge" viewBox="0 0 400 290" aria-hidden="true">
+      <path d={arc(-120, 120)} stroke="rgba(255,255,255,0.1)" strokeWidth="18" strokeLinecap="round" fill="none" />
+      <path className="gauge-arc-hot" d={arc(-120, 120)} pathLength={520} stroke="url(#gaugeHot)" strokeWidth="18" strokeLinecap="round" fill="none" />
+      {ticks.map((t, i) => {
+        const [x1, y1] = pt(t, 132)
+        const [x2, y2] = pt(t, i % 4 === 0 ? 112 : 122)
+        return <line key={t} x1={x1} y1={y1} x2={x2} y2={y2} stroke={t >= 70 ? '#4FE3FF' : 'rgba(255,255,255,0.35)'} strokeWidth={i % 4 === 0 ? 3 : 1.5} strokeLinecap="round" />
+      })}
+      <text x={pt(-120, 108)[0] + 18} y={pt(-120, 108)[1] + 6} fill="rgba(255,255,255,0.45)" fontSize="13" fontWeight="600">Trade-in</text>
+      <text x={pt(120, 108)[0] - 18} y={pt(120, 108)[1] + 6} fill="#4FE3FF" fontSize="13" fontWeight="700" textAnchor="end">Your offer</text>
+      <g className="gauge-needle">
+        <path d="M196 200 L200 62 L204 200 Z" fill="#4FE3FF" />
+        <path d="M196 200 L200 62 L204 200 Z" fill="url(#needleGlow)" />
+      </g>
+      <circle cx={C} cy={C} r="16" fill="#060B26" stroke="#4FE3FF" strokeWidth="3" />
+      <circle cx={C} cy={C} r="5" fill="#4FE3FF" />
+      <defs>
+        <linearGradient id="gaugeHot" x1="40" y1="0" x2="360" y2="0" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stopColor="#1A2766" />
+          <stop offset="0.6" stopColor="#00B2D8" />
+          <stop offset="1" stopColor="#4FE3FF" />
+        </linearGradient>
+        <linearGradient id="needleGlow" x1="200" y1="62" x2="200" y2="200" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stopColor="#fff" stopOpacity="0.9" />
+          <stop offset="1" stopColor="#fff" stopOpacity="0" />
+        </linearGradient>
+      </defs>
+    </svg>
+  )
+}
 
-          {/* Visual side */}
-          <RevealSection>
-            <div style={{ position: 'relative' }}>
-              {/* Main card */}
-              <div style={{ borderRadius: 16, overflow: 'hidden', background: 'linear-gradient(145deg, #1A2766 0%, #003C64 100%)', aspectRatio: '4/3', position: 'relative', boxShadow: '0 24px 64px rgba(26,39,102,0.2)' }}>
-                <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 24, padding: 40 }}>
-                  {/* Car SVG */}
-                  <svg width="200" height="110" viewBox="0 0 200 110" fill="none" aria-hidden="true">
-                    <path d="M20 80 L20 60 L40 32 L80 22 L120 22 L155 32 L175 60 L180 80 L20 80Z" fill="rgba(255,255,255,0.08)" stroke="rgba(0,178,216,0.6)" strokeWidth="2"/>
-                    <path d="M40 60 L55 35 L90 28 L110 28 L145 35 L160 60" stroke="rgba(0,178,216,0.5)" strokeWidth="1.5" fill="none"/>
-                    <circle cx="55" cy="82" r="16" fill="rgba(0,178,216,0.15)" stroke="rgba(0,178,216,0.7)" strokeWidth="2"/>
-                    <circle cx="55" cy="82" r="8" fill="rgba(0,178,216,0.3)"/>
-                    <circle cx="145" cy="82" r="16" fill="rgba(0,178,216,0.15)" stroke="rgba(0,178,216,0.7)" strokeWidth="2"/>
-                    <circle cx="145" cy="82" r="8" fill="rgba(0,178,216,0.3)"/>
-                    <path d="M5 80 L195 80" stroke="rgba(255,255,255,0.2)" strokeWidth="1.5"/>
-                    <path d="M160 50 L170 50 L172 58 L163 58" fill="rgba(0,178,216,0.3)" stroke="rgba(0,178,216,0.5)" strokeWidth="1"/>
-                    <rect x="85" y="34" width="30" height="20" rx="3" fill="rgba(0,178,216,0.2)" stroke="rgba(0,178,216,0.4)" strokeWidth="1"/>
-                    <rect x="115" y="34" width="28" height="20" rx="3" fill="rgba(0,178,216,0.2)" stroke="rgba(0,178,216,0.4)" strokeWidth="1"/>
-                  </svg>
-                  {/* Dot pattern */}
-                  <div style={{ position: 'absolute', inset: 0, backgroundImage: 'radial-gradient(circle, rgba(255,255,255,0.06) 1px, transparent 1px)', backgroundSize: '24px 24px' }} />
+export default function About({ heading, body1, body2, pillars }: AboutProps) {
+  return (
+    <section id="about" aria-labelledby="about-heading" className="section">
+      <div className="wrap about-grid">
+        <RevealSection>
+          <div className="gauge-card">
+            <Gauge />
+            <div className="gauge-readout">
+              <strong>Top dollar, guaranteed</strong>
+              <span>The number you see is the number you get.</span>
+            </div>
+            <p className="quote">
+              &ldquo;Selling your car should take minutes, not months. We built the process Canadians actually deserve.&rdquo;
+            </p>
+          </div>
+        </RevealSection>
+
+        <RevealSection delay={120}>
+          <h2 id="about-heading" className="h2">
+            {heading.split('\n').map((line, i, arr) => (
+              <span key={i} className={i === arr.length - 1 ? 'accent' : undefined}>{line}{i < arr.length - 1 && <br />}</span>
+            ))}
+          </h2>
+          <p className="lead" style={{ marginTop: 24 }}>{body1}</p>
+          <p className="lead" style={{ marginTop: 14 }}>{body2}</p>
+
+          <div className="pillars">
+            {pillars.map((p) => (
+              <div key={p.title} className="pillar">
+                <span className="icon-chip"><Icon name={p.icon} /></span>
+                <div>
+                  <strong>{p.title}</strong>
+                  <p>{p.desc}</p>
                 </div>
               </div>
+            ))}
+          </div>
 
-{/* Accent quote card */}
-              <div style={{ marginTop: 40, padding: '20px 24px', borderRadius: 10, background: '#EEF3FF', borderLeft: '4px solid #00B2D8' }}>
-                <p style={{ fontSize: 15, fontStyle: 'italic', color: '#1A2766', lineHeight: 1.6, fontWeight: 500 }}>
-                  &ldquo;Selling your car should take minutes, not months. We built the process Canadians actually deserve.&rdquo;
-                </p>
-              </div>
-            </div>
-          </RevealSection>
-
-          {/* Text side */}
-          <RevealSection delay={120}>
-            <p style={{ fontSize: 12, fontWeight: 700, letterSpacing: '0.16em', textTransform: 'uppercase', color: '#00B2D8', marginBottom: 12 }}>{eyebrow}</p>
-            <h2 id="about-heading" style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(30px,4vw,46px)', fontWeight: 700, lineHeight: 1.15, color: '#1A2766', marginBottom: 20 }}>
-              {heading.split('\n').map((line, i, arr) => (
-                <span key={i}>{line}{i < arr.length - 1 && <br />}</span>
-              ))}
-            </h2>
-            <p style={{ fontSize: 16, color: '#4B5563', lineHeight: 1.8, marginBottom: 16 }}>{body1}</p>
-            <p style={{ fontSize: 16, color: '#4B5563', lineHeight: 1.8, marginBottom: 32 }}>{body2}</p>
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 16, marginBottom: 36 }}>
-              {pillars.map((p) => (
-                <div key={p.title} style={{ display: 'flex', gap: 14, alignItems: 'flex-start', padding: '14px 18px', borderRadius: 10, background: '#F8FAFF', border: '1px solid rgba(26,39,102,0.07)', transition: 'border-color 0.2s, box-shadow 0.2s' }}
-                  onMouseEnter={e => { e.currentTarget.style.borderColor = 'rgba(0,178,216,0.4)'; e.currentTarget.style.boxShadow = '0 4px 16px rgba(0,178,216,0.08)' }}
-                  onMouseLeave={e => { e.currentTarget.style.borderColor = 'rgba(26,39,102,0.07)'; e.currentTarget.style.boxShadow = 'none' }}
-                >
-                  <div style={{ width: 36, height: 36, borderRadius: 8, background: 'rgba(0,178,216,0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16, flexShrink: 0 }}>{p.icon}</div>
-                  <div>
-                    <strong style={{ display: 'block', fontSize: 14, fontWeight: 700, color: '#1A2766', marginBottom: 3, fontFamily: 'var(--font-display)' }}>{p.title}</strong>
-                    <p style={{ fontSize: 13, color: '#6B7280', margin: 0, lineHeight: 1.5 }}>{p.desc}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            <a href="#appraisal" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '14px 32px', background: '#1A2766', color: '#fff', fontSize: 14, fontWeight: 700, borderRadius: 8, transition: 'all 0.25s', fontFamily: 'var(--font-display)', boxShadow: '0 4px 16px rgba(26,39,102,0.25)' }}
-              onMouseEnter={e => { e.currentTarget.style.background = '#00B2D8'; e.currentTarget.style.boxShadow = '0 6px 24px rgba(0,178,216,0.4)'; e.currentTarget.style.transform = 'translateY(-1px)' }}
-              onMouseLeave={e => { e.currentTarget.style.background = '#1A2766'; e.currentTarget.style.boxShadow = '0 4px 16px rgba(26,39,102,0.25)'; e.currentTarget.style.transform = 'none' }}
-            >Get My Free Offer →</a>
-          </RevealSection>
-
-        </div>
+          <a href="#appraisal" className="btn btn-dark" style={{ marginTop: 32 }}>Get My Free Offer <Icon name="arrow" size={18} stroke={2.2} /></a>
+        </RevealSection>
       </div>
     </section>
   )

@@ -28,7 +28,7 @@ export default function Logo({ light = false, className, style }: LogoProps) {
       {/* Badge */}
       <rect width="140" height="140" rx="22" fill="url(#syaBadge)" />
 
-      {/* Car — white silhouette with evenodd cutouts */}
+      {/* Car, white silhouette with evenodd cutouts */}
       <path
         fill="white"
         fillRule="evenodd"

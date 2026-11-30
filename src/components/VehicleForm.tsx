@@ -5,6 +5,7 @@ import { vehicleStep1Schema, vehicleStep2Schema } from '@/lib/schemas'
 import { formatMileage, getYears } from '@/lib/utils'
 import type { VehicleStep1, VehicleStep2 } from '@/lib/schemas'
 import type { FormStep, Condition } from '@/types'
+import Icon from '@/components/Icon'
 import makesData from '@/content/makes.json'
 
 const makes = Object.keys(makesData).sort()
@@ -22,27 +23,12 @@ const conditionDesc: Record<Condition, string> = {
 type Step1Errors = Partial<Record<keyof VehicleStep1, string>>
 type Step2Errors = Partial<Record<keyof VehicleStep2, string>>
 
-const inputBase: React.CSSProperties = {
-  width: '100%', padding: '13px 16px', border: '1.5px solid #D1D5DB',
-  borderRadius: 8, fontSize: 15, color: '#1A2766', background: '#fff',
-  fontFamily: 'var(--font-sans)', outline: 'none', transition: 'border-color 0.2s, box-shadow 0.2s',
-  appearance: 'none',
-}
-
-const labelBase: React.CSSProperties = {
-  fontSize: 13, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 6,
-}
-
-const errorStyle: React.CSSProperties = {
-  fontSize: 12, color: '#DC2626', marginTop: 5, display: 'flex', alignItems: 'center', gap: 4,
-}
-
-function Field({ label, error, children }: { label: string; error?: string; children: React.ReactNode }) {
+function Field({ id, label, error, children }: { id: string; label: string; error?: string; children: React.ReactNode }) {
   return (
-    <div style={{ marginBottom: 18 }}>
-      <label style={labelBase}>{label}</label>
+    <div className="field">
+      <label htmlFor={id}>{label}</label>
       {children}
-      {error && <p style={errorStyle} role="alert">⚠ {error}</p>}
+      {error && <p className="err" role="alert">{error}</p>}
     </div>
   )
 }
@@ -55,245 +41,193 @@ export default function VehicleForm() {
   const [errors2, setErrors2] = useState<Step2Errors>({})
   const [files, setFiles] = useState<File[]>([])
   const [submitting, setSubmitting] = useState(false)
-  const [focused, setFocused] = useState<string | null>(null)
-
-  const inputStyle = (name: string): React.CSSProperties => ({
-    ...inputBase,
-    borderColor: focused === name ? '#00B2D8' : '#D1D5DB',
-    boxShadow: focused === name ? '0 0 0 3px rgba(0,178,216,0.15)' : 'none',
-  })
 
   const models = step1.make ? makesMap[step1.make] ?? [] : []
+  const cls = (err?: string) => `input${err ? ' has-error' : ''}`
+
+  const scrollToForm = () =>
+    window.scrollTo({ top: (document.getElementById('appraisal')?.offsetTop ?? 0) - 80, behavior: 'smooth' })
 
   const handleStep1Submit = () => {
     const result = vehicleStep1Schema.safeParse(step1)
     if (!result.success) {
       const errs: Step1Errors = {}
-      result.error.issues.forEach(i => { errs[i.path[0] as keyof VehicleStep1] = i.message })
+      result.error.issues.forEach((i) => { errs[i.path[0] as keyof VehicleStep1] = i.message })
       setErrors1(errs)
       return
     }
     setErrors1({})
     setStep(2)
-    window.scrollTo({ top: (document.getElementById('appraisal')?.offsetTop ?? 0) - 80, behavior: 'smooth' })
+    scrollToForm()
   }
 
   const handleStep2Submit = async () => {
     const result = vehicleStep2Schema.safeParse(step2)
     if (!result.success) {
       const errs: Step2Errors = {}
-      result.error.issues.forEach(i => { errs[i.path[0] as keyof VehicleStep2] = i.message })
+      result.error.issues.forEach((i) => { errs[i.path[0] as keyof VehicleStep2] = i.message })
       setErrors2(errs)
       return
     }
     setErrors2({})
     setSubmitting(true)
-    await new Promise(r => setTimeout(r, 1400))
+    // TODO: send the lead somewhere (email or CRM). Today nothing is stored or sent.
+    await new Promise((r) => setTimeout(r, 1400))
+    setSubmitting(false)
     setStep(3)
   }
 
   const handleFileChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files) setFiles(p => [...p, ...Array.from(e.target.files!)].slice(0, 10))
+    if (e.target.files) setFiles((p) => [...p, ...Array.from(e.target.files!)].slice(0, 10))
   }, [])
 
-  /* ── Success state ── */
   if (step === 3) {
     return (
-      <div style={{ textAlign: 'center', padding: 'clamp(40px,6vw,64px) 24px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16 }}>
-        <div style={{ width: 80, height: 80, borderRadius: '50%', background: 'linear-gradient(135deg, #00B2D8, #1A2766)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 36 }}>✓</div>
-        <h3 style={{ fontFamily: 'var(--font-display)', fontSize: 28, fontWeight: 700, color: '#1A2766' }}>You&rsquo;re All Set!</h3>
-        <p style={{ fontSize: 15, color: '#6B7280', maxWidth: 360, lineHeight: 1.7 }}>
-          Our appraisal team is reviewing your <strong style={{ color: '#1A2766' }}>{step1.year} {step1.make} {step1.model}</strong>. Expect your guaranteed offer within minutes.
+      <div className="done">
+        <span className="done-badge"><Icon name="check" size={40} stroke={2.4} /></span>
+        <h3 className="h2" style={{ fontSize: 30 }}>Submission received!</h3>
+        <p className="lead" style={{ maxWidth: 380, fontSize: 16 }}>
+          Our appraisal team is reviewing your <strong style={{ color: 'var(--color-ink)' }}>{step1.year} {step1.make} {step1.model}</strong>. Expect your guaranteed offer within minutes.
         </p>
-        <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
-          {['Offer Pending', 'Review', 'Payout'].map((s, i) => (
-            <div key={s} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              {i > 0 && <div style={{ width: 24, height: 1.5, background: '#D1D5DB' }} />}
-              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
-                <div style={{ width: 10, height: 10, borderRadius: '50%', background: i === 0 ? '#00B2D8' : '#E5E7EB', boxShadow: i === 0 ? '0 0 0 3px rgba(0,178,216,0.25)' : 'none' }} />
-                <span style={{ fontSize: 10, color: i === 0 ? '#00B2D8' : '#9CA3AF', letterSpacing: '0.08em', textTransform: 'uppercase', fontWeight: 600, whiteSpace: 'nowrap' }}>{s}</span>
-              </div>
-            </div>
-          ))}
-        </div>
-        <button onClick={() => { setStep(1); setStep1({}); setStep2({}); setFiles([]) }} style={{ marginTop: 16, fontSize: 13, color: '#9CA3AF', background: 'none', border: 'none', cursor: 'pointer', textDecoration: 'underline' }}>
+        <button type="button" className="link-btn" onClick={() => { setStep(1); setStep1({}); setStep2({}); setFiles([]) }}>
           Submit another vehicle
         </button>
       </div>
     )
   }
 
-  /* ── Step indicator ── */
-  const StepBar = () => (
-    <div style={{ display: 'flex', alignItems: 'center', marginBottom: 32 }}>
-      {[{ n: 1, label: 'Vehicle Details' }, { n: 2, label: 'Your Contact Info' }].map(({ n, label }, i) => (
-        <div key={n} style={{ display: 'flex', alignItems: 'center', flex: 1 }}>
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
-            <div style={{ width: 36, height: 36, borderRadius: '50%', background: step >= n ? '#1A2766' : '#E5E7EB', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14, fontWeight: 700, color: step >= n ? '#fff' : '#9CA3AF', transition: 'all 0.3s', border: step === n ? '3px solid #00B2D8' : '3px solid transparent', boxSizing: 'border-box' }}>
-              {step > n ? '✓' : n}
-            </div>
-            <span style={{ fontSize: 11, letterSpacing: '0.04em', color: step >= n ? '#1A2766' : '#9CA3AF', fontWeight: step === n ? 600 : 400, whiteSpace: 'nowrap' }}>{label}</span>
-          </div>
-          {i < 1 && <div style={{ flex: 1, height: 2, background: step > 1 ? '#00B2D8' : '#E5E7EB', margin: '0 12px', marginBottom: 22, transition: 'background 0.4s', borderRadius: 2 }} />}
-        </div>
-      ))}
-    </div>
-  )
-
   return (
     <div>
-      <StepBar />
+      <div className="stepbar">
+        <span className={`stepbar-dot${step >= 1 ? ' on' : ''}`}>{step > 1 ? <Icon name="check" size={16} stroke={2.6} /> : 1}</span>
+        <span className={`stepbar-label${step === 1 ? ' on' : ''}`}>Vehicle</span>
+        <span className={`stepbar-line${step > 1 ? ' on' : ''}`}><i /></span>
+        <span className={`stepbar-dot${step >= 2 ? ' on' : ''}`}>2</span>
+        <span className={`stepbar-label${step === 2 ? ' on' : ''}`}>Contact</span>
+      </div>
 
       {step === 1 && (
         <div>
-          <h3 style={{ fontFamily: 'var(--font-display)', fontSize: 22, fontWeight: 700, color: '#1A2766', marginBottom: 24 }}>Tell Us About Your Vehicle</h3>
+          <h3 className="h3" style={{ fontSize: 24, marginBottom: 24 }}>Tell Us About Your Vehicle</h3>
 
-          {/* Year & Make */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14, marginBottom: 0 }}>
-            <Field label="Year *" error={errors1.year}>
-              <select value={step1.year ?? ''} onChange={e => setStep1(p => ({ ...p, year: e.target.value, model: '' }))}
-                style={inputStyle('year')} onFocus={() => setFocused('year')} onBlur={() => setFocused(null)}>
-                <option value=''>Select year</option>
-                {years.map(y => <option key={y} value={y}>{y}</option>)}
+          <div className="grid-2">
+            <Field id="f-year" label="Year *" error={errors1.year}>
+              <select id="f-year" className={cls(errors1.year)} value={step1.year ?? ''} onChange={(e) => setStep1((p) => ({ ...p, year: e.target.value, model: '' }))}>
+                <option value="">Select year</option>
+                {years.map((y) => <option key={y} value={y}>{y}</option>)}
               </select>
             </Field>
-            <Field label="Make *" error={errors1.make}>
-              <select value={step1.make ?? ''} onChange={e => setStep1(p => ({ ...p, make: e.target.value, model: '' }))}
-                style={inputStyle('make')} onFocus={() => setFocused('make')} onBlur={() => setFocused(null)}>
-                <option value=''>Select make</option>
-                {makes.map(m => <option key={m} value={m}>{m}</option>)}
+            <Field id="f-make" label="Make *" error={errors1.make}>
+              <select id="f-make" className={cls(errors1.make)} value={step1.make ?? ''} onChange={(e) => setStep1((p) => ({ ...p, make: e.target.value, model: '' }))}>
+                <option value="">Select make</option>
+                {makes.map((m) => <option key={m} value={m}>{m}</option>)}
               </select>
             </Field>
           </div>
 
-          <Field label="Model *" error={errors1.model}>
-            <select value={step1.model ?? ''} onChange={e => setStep1(p => ({ ...p, model: e.target.value }))}
-              disabled={!step1.make} style={{ ...inputStyle('model'), opacity: step1.make ? 1 : 0.5, cursor: step1.make ? 'pointer' : 'not-allowed' }}
-              onFocus={() => setFocused('model')} onBlur={() => setFocused(null)}>
-              <option value=''>{step1.make ? 'Select model' : 'Select a make first'}</option>
-              {models.map(m => <option key={m} value={m}>{m}</option>)}
+          <Field id="f-model" label="Model *" error={errors1.model}>
+            <select id="f-model" className={cls(errors1.model)} value={step1.model ?? ''} disabled={!step1.make} onChange={(e) => setStep1((p) => ({ ...p, model: e.target.value }))}>
+              <option value="">{step1.make ? 'Select model' : 'Select a make first'}</option>
+              {models.map((m) => <option key={m} value={m}>{m}</option>)}
             </select>
           </Field>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1fr', gap: 14 }}>
-            <Field label="VIN (optional — improves accuracy)" error={errors1.vin}>
-              <input type='text' value={step1.vin ?? ''} onChange={e => setStep1(p => ({ ...p, vin: e.target.value.toUpperCase() }))}
-                placeholder='e.g. 1HGCM82633A004352' maxLength={17}
-                style={inputStyle('vin')} onFocus={() => setFocused('vin')} onBlur={() => setFocused(null)} />
+          <div className="grid-2">
+            <Field id="f-vin" label="VIN (optional, improves accuracy)" error={errors1.vin}>
+              <input id="f-vin" type="text" className={cls(errors1.vin)} value={step1.vin ?? ''} maxLength={17}
+                placeholder="e.g. 1HGCM82633A004352"
+                onChange={(e) => setStep1((p) => ({ ...p, vin: e.target.value.toUpperCase() }))} />
             </Field>
-            <Field label="Mileage (km) *" error={errors1.mileage}>
-              <input type='text' inputMode='numeric' value={step1.mileage ?? ''}
-                onChange={e => setStep1(p => ({ ...p, mileage: formatMileage(e.target.value) }))}
-                placeholder='e.g. 85,000'
-                style={inputStyle('mileage')} onFocus={() => setFocused('mileage')} onBlur={() => setFocused(null)} />
+            <Field id="f-km" label="Mileage (km) *" error={errors1.mileage}>
+              <input id="f-km" type="text" inputMode="numeric" className={cls(errors1.mileage)} value={step1.mileage ?? ''}
+                placeholder="e.g. 85,000"
+                onChange={(e) => setStep1((p) => ({ ...p, mileage: formatMileage(e.target.value) }))} />
             </Field>
           </div>
 
-          {/* Condition */}
-          <div style={{ marginBottom: 18 }}>
-            <label style={labelBase}>Vehicle Condition *</label>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 8 }}>
-              {conditions.map(c => (
-                <button key={c} type='button' onClick={() => setStep1(p => ({ ...p, condition: c }))}
-                  style={{ padding: '12px 14px', background: step1.condition === c ? '#EEF3FF' : '#F9FAFB', border: `2px solid ${step1.condition === c ? '#00B2D8' : '#E5E7EB'}`, borderRadius: 10, color: step1.condition === c ? '#1A2766' : '#6B7280', cursor: 'pointer', transition: 'all 0.2s', textAlign: 'left' }}>
-                  <span style={{ display: 'block', fontSize: 14, fontWeight: 700, marginBottom: 2, fontFamily: 'var(--font-display)', color: step1.condition === c ? '#1A2766' : '#374151' }}>{c}</span>
-                  <span style={{ display: 'block', fontSize: 11, color: step1.condition === c ? '#00B2D8' : '#9CA3AF', lineHeight: 1.4 }}>{conditionDesc[c]}</span>
+          <div className="field">
+            <span className="field-label">Vehicle Condition *</span>
+            <div className="cond-grid">
+              {conditions.map((c) => (
+                <button key={c} type="button" className="cond" aria-pressed={step1.condition === c} onClick={() => setStep1((p) => ({ ...p, condition: c }))}>
+                  <strong>{c}</strong>
+                  <span>{conditionDesc[c]}</span>
                 </button>
               ))}
             </div>
-            {errors1.condition && <p style={errorStyle} role="alert">⚠ Please select a condition</p>}
+            {errors1.condition && <p className="err" role="alert">Please select a condition</p>}
           </div>
 
-          <Field label="Additional Notes (optional)">
-            <textarea value={step1.comments ?? ''} onChange={e => setStep1(p => ({ ...p, comments: e.target.value }))}
-              rows={3} placeholder='Known issues, recent service, modifications, extras included…'
-              style={{ ...inputStyle('comments'), resize: 'vertical' }}
-              onFocus={() => setFocused('comments')} onBlur={() => setFocused(null)} />
+          <Field id="f-notes" label="Additional Notes (optional)">
+            <textarea id="f-notes" className="input" rows={3} style={{ resize: 'vertical' }} value={step1.comments ?? ''}
+              placeholder="Known issues, recent service, modifications, extras included..."
+              onChange={(e) => setStep1((p) => ({ ...p, comments: e.target.value }))} />
           </Field>
 
-          {/* Photo upload */}
-          <div style={{ marginBottom: 24 }}>
-            <label style={labelBase}>Photos <span style={{ color: '#9CA3AF', fontWeight: 400 }}>(3+ recommended)</span></label>
-            <label style={{ display: 'block', border: '2px dashed #CBD5E1', borderRadius: 10, padding: '28px 20px', textAlign: 'center', cursor: 'pointer', transition: 'border-color 0.2s, background 0.2s', background: '#F8FAFF' }}
-              onMouseEnter={e => { e.currentTarget.style.borderColor = '#00B2D8'; e.currentTarget.style.background = '#F0F9FF' }}
-              onMouseLeave={e => { e.currentTarget.style.borderColor = '#CBD5E1'; e.currentTarget.style.background = '#F8FAFF' }}>
-              <input type='file' multiple accept='image/*' onChange={handleFileChange} style={{ display: 'none' }} aria-label="Upload vehicle photos" />
-              <div style={{ fontSize: 28, marginBottom: 6 }}>📷</div>
-              <p style={{ fontSize: 14, color: '#6B7280', marginBottom: 3 }}>Click to upload or drag &amp; drop</p>
-              <p style={{ fontSize: 12, color: '#9CA3AF' }}>JPEG, PNG, HEIC · Up to 20MB each · Max 10 photos</p>
-              <p style={{ fontSize: 12, color: '#00B2D8', marginTop: 6, fontWeight: 600 }}>More photos = better offer</p>
+          <div className="field" style={{ marginBottom: 26 }}>
+            <span className="field-label">Photos <span style={{ fontWeight: 400, color: 'var(--color-muted)' }}>(3+ recommended)</span></span>
+            <label className="drop">
+              <input type="file" multiple accept="image/*" onChange={handleFileChange} style={{ display: 'none' }} aria-label="Upload vehicle photos" />
+              <Icon name="camera" />
+              <p style={{ fontSize: 14, fontWeight: 600 }}>Click to upload photos</p>
+              <p style={{ fontSize: 12, color: 'var(--color-muted)', marginTop: 2 }}>JPEG, PNG, HEIC. Up to 10 photos. More photos means a better offer.</p>
             </label>
             {files.length > 0 && (
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
                 {files.map((f, i) => (
-                  <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 6, background: '#EEF3FF', border: '1px solid rgba(0,178,216,0.25)', borderRadius: 6, padding: '6px 10px' }}>
-                    <span style={{ fontSize: 12, color: '#1A2766', maxWidth: 120, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{f.name}</span>
-                    <button onClick={() => setFiles(p => p.filter((_, idx) => idx !== i))} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#9CA3AF', fontSize: 16, lineHeight: 1, flexShrink: 0 }} aria-label={`Remove ${f.name}`}>×</button>
-                  </div>
+                  <span key={i} className="chip">
+                    <span style={{ maxWidth: 120, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{f.name}</span>
+                    <button type="button" onClick={() => setFiles((p) => p.filter((_, idx) => idx !== i))} aria-label={`Remove ${f.name}`}>×</button>
+                  </span>
                 ))}
               </div>
             )}
           </div>
 
-          <button onClick={handleStep1Submit} style={{ width: '100%', padding: '16px', background: '#1A2766', color: '#fff', fontSize: 15, fontWeight: 700, borderRadius: 10, border: 'none', cursor: 'pointer', transition: 'all 0.25s', fontFamily: 'var(--font-display)', boxShadow: '0 4px 16px rgba(26,39,102,0.25)' }}
-            onMouseEnter={e => { e.currentTarget.style.background = '#00B2D8'; e.currentTarget.style.boxShadow = '0 6px 24px rgba(0,178,216,0.4)' }}
-            onMouseLeave={e => { e.currentTarget.style.background = '#1A2766'; e.currentTarget.style.boxShadow = '0 4px 16px rgba(26,39,102,0.25)' }}>
-            Continue to Contact Info →
+          <button type="button" className="btn btn-dark btn-block" onClick={handleStep1Submit}>
+            Continue to Contact Info <Icon name="arrow" size={18} stroke={2.2} />
           </button>
-          <p style={{ fontSize: 12, color: '#9CA3AF', textAlign: 'center', marginTop: 12 }}>No obligation · Free in 2 minutes</p>
+          <p className="fine">No obligation. Free in 2 minutes.</p>
         </div>
       )}
 
       {step === 2 && (
         <div>
-          <div style={{ padding: '12px 16px', borderRadius: 10, background: '#EEF3FF', border: '1px solid rgba(0,178,216,0.2)', marginBottom: 24 }}>
-            <p style={{ fontSize: 13, color: '#6B7280' }}>
-              Vehicle: <strong style={{ color: '#1A2766' }}>{step1.year} {step1.make} {step1.model}</strong>
-              {' · '}{step1.mileage} km · {step1.condition}
-            </p>
+          <div className="summary">
+            Vehicle: <strong>{step1.year} {step1.make} {step1.model}</strong> | {step1.mileage} km | {step1.condition}
           </div>
 
-          <h3 style={{ fontFamily: 'var(--font-display)', fontSize: 22, fontWeight: 700, color: '#1A2766', marginBottom: 6 }}>Where Should We Send Your Offer?</h3>
-          <p style={{ fontSize: 14, color: '#6B7280', marginBottom: 24 }}>We&rsquo;ll send your guaranteed offer here and schedule a free pickup at your convenience.</p>
+          <h3 className="h3" style={{ fontSize: 24, marginBottom: 6 }}>Where Should We Send Your Offer?</h3>
+          <p style={{ fontSize: 14, color: 'var(--color-muted)', marginBottom: 24 }}>We&rsquo;ll send your guaranteed offer here and schedule a free pickup at your convenience.</p>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
-            <Field label="First Name *" error={errors2.firstName}>
-              <input type='text' value={step2.firstName ?? ''} onChange={e => setStep2(p => ({ ...p, firstName: e.target.value }))}
-                placeholder='Jane' autoComplete="given-name"
-                style={inputStyle('firstName')} onFocus={() => setFocused('firstName')} onBlur={() => setFocused(null)} />
+          <div className="grid-2">
+            <Field id="f-first" label="First Name *" error={errors2.firstName}>
+              <input id="f-first" type="text" className={cls(errors2.firstName)} value={step2.firstName ?? ''} placeholder="Jane" autoComplete="given-name"
+                onChange={(e) => setStep2((p) => ({ ...p, firstName: e.target.value }))} />
             </Field>
-            <Field label="Last Name *" error={errors2.lastName}>
-              <input type='text' value={step2.lastName ?? ''} onChange={e => setStep2(p => ({ ...p, lastName: e.target.value }))}
-                placeholder='Doe' autoComplete="family-name"
-                style={inputStyle('lastName')} onFocus={() => setFocused('lastName')} onBlur={() => setFocused(null)} />
+            <Field id="f-last" label="Last Name *" error={errors2.lastName}>
+              <input id="f-last" type="text" className={cls(errors2.lastName)} value={step2.lastName ?? ''} placeholder="Doe" autoComplete="family-name"
+                onChange={(e) => setStep2((p) => ({ ...p, lastName: e.target.value }))} />
             </Field>
           </div>
 
-          <Field label="Email Address *" error={errors2.email}>
-            <input type='email' value={step2.email ?? ''} onChange={e => setStep2(p => ({ ...p, email: e.target.value }))}
-              placeholder='jane@example.com' autoComplete="email"
-              style={inputStyle('email')} onFocus={() => setFocused('email')} onBlur={() => setFocused(null)} />
+          <Field id="f-email" label="Email Address *" error={errors2.email}>
+            <input id="f-email" type="email" className={cls(errors2.email)} value={step2.email ?? ''} placeholder="jane@example.com" autoComplete="email"
+              onChange={(e) => setStep2((p) => ({ ...p, email: e.target.value }))} />
           </Field>
 
-          <Field label="Phone Number *" error={errors2.phone}>
-            <input type='tel' value={step2.phone ?? ''} onChange={e => setStep2(p => ({ ...p, phone: e.target.value }))}
-              placeholder='+1 (416) 000-0000' autoComplete="tel"
-              style={inputStyle('phone')} onFocus={() => setFocused('phone')} onBlur={() => setFocused(null)} />
+          <Field id="f-phone" label="Phone Number *" error={errors2.phone}>
+            <input id="f-phone" type="tel" className={cls(errors2.phone)} value={step2.phone ?? ''} placeholder="+1 (416) 000-0000" autoComplete="tel"
+              onChange={(e) => setStep2((p) => ({ ...p, phone: e.target.value }))} />
           </Field>
 
           <div style={{ display: 'flex', gap: 12, marginTop: 8 }}>
-            <button onClick={() => setStep(1)} style={{ padding: '14px 24px', background: '#F3F4F6', color: '#374151', fontSize: 14, fontWeight: 600, borderRadius: 8, border: '1.5px solid #E5E7EB', cursor: 'pointer', transition: 'all 0.2s', fontFamily: 'var(--font-sans)' }}
-              onMouseEnter={e => { e.currentTarget.style.background = '#E5E7EB' }}
-              onMouseLeave={e => { e.currentTarget.style.background = '#F3F4F6' }}>← Back</button>
-            <button onClick={handleStep2Submit} disabled={submitting} style={{ flex: 1, padding: '14px 24px', background: submitting ? '#7CA3C0' : '#1A2766', color: '#fff', fontSize: 15, fontWeight: 700, borderRadius: 8, border: 'none', cursor: submitting ? 'wait' : 'pointer', transition: 'all 0.25s', fontFamily: 'var(--font-display)', boxShadow: submitting ? 'none' : '0 4px 16px rgba(26,39,102,0.25)' }}
-              onMouseEnter={e => { if (!submitting) { e.currentTarget.style.background = '#00B2D8'; e.currentTarget.style.boxShadow = '0 6px 24px rgba(0,178,216,0.4)' } }}
-              onMouseLeave={e => { if (!submitting) { e.currentTarget.style.background = '#1A2766'; e.currentTarget.style.boxShadow = '0 4px 16px rgba(26,39,102,0.25)' } }}>
-              {submitting ? 'Submitting…' : 'Get My Free Offer →'}
+            <button type="button" className="btn btn-soft" onClick={() => setStep(1)}>Back</button>
+            <button type="button" className="btn btn-primary" style={{ flex: 1 }} disabled={submitting} onClick={handleStep2Submit}>
+              {submitting ? 'Submitting...' : <>Get My Free Offer <Icon name="arrow" size={18} stroke={2.2} /></>}
             </button>
           </div>
-          <p style={{ fontSize: 11, color: '#9CA3AF', marginTop: 14, textAlign: 'center', lineHeight: 1.6 }}>
-            By submitting, you agree to be contacted by SellYourAuto.ca. Your information is never sold or shared.
-          </p>
+          <p className="fine">By submitting, you agree to be contacted by SellYourAuto.ca. Your information is never sold or shared.</p>
         </div>
       )}
     </div>
